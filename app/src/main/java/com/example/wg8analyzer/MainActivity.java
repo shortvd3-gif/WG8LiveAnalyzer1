@@ -9,12 +9,11 @@ import android.provider.Settings;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.view.ViewGroup;
 
 public class MainActivity extends Activity {
 
-    private static final int SCREEN_CAPTURE_REQUEST = 1001;
-    private TextView status;
+    private static final int SCREEN_REQUEST = 1001;
+    TextView status;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,7 +21,7 @@ public class MainActivity extends Activity {
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(30, 40, 30, 30);
+        layout.setPadding(25, 35, 25, 25);
 
         TextView title = new TextView(this);
         title.setText("WG8 LIVE ANALYZER");
@@ -30,19 +29,32 @@ public class MainActivity extends Activity {
         layout.addView(title);
 
         status = new TextView(this);
-        status.setText("Ready");
+        status.setText("Analyzer Ready");
         layout.addView(status);
 
         Button permission = new Button(this);
-        permission.setText("Allow Floating Permission");
+        permission.setText("ALLOW FLOATING PERMISSION");
         layout.addView(permission);
 
         permission.setOnClickListener(v -> {
-            Intent intent = new Intent(
+            Intent i = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + getPackageName())
             );
-            startActivity(intent);
+            startActivity(i);
+        });
+
+        Button bubble = new Button(this);
+        bubble.setText("START FLOATING BUBBLE");
+        layout.addView(bubble);
+
+        bubble.setOnClickListener(v -> {
+            if (Settings.canDrawOverlays(this)) {
+                startService(new Intent(this, BubbleService.class));
+                status.setText("Floating Bubble Started");
+            } else {
+                status.setText("Allow Floating Permission First");
+            }
         });
 
         Button scan = new Button(this);
@@ -57,7 +69,7 @@ public class MainActivity extends Activity {
 
             startActivityForResult(
                 manager.createScreenCaptureIntent(),
-                SCREEN_CAPTURE_REQUEST
+                SCREEN_REQUEST
             );
         });
 
@@ -70,8 +82,7 @@ public class MainActivity extends Activity {
 
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == SCREEN_CAPTURE_REQUEST) {
-
+        if (requestCode == SCREEN_REQUEST) {
             if (resultCode == RESULT_OK && data != null) {
 
                 Intent service = new Intent(
@@ -87,10 +98,4 @@ public class MainActivity extends Activity {
                     startService(service);
                 }
 
-                status.setText("Screen scanning started!");
-            } else {
-                status.setText("Screen permission denied.");
-            }
-        }
-    }
-}
+                status
