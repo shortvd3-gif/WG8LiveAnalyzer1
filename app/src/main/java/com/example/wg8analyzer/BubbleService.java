@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.os.IBinder;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -12,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebSettings;
 
 public class BubbleService extends Service {
 
@@ -21,7 +23,7 @@ public class BubbleService extends Service {
     WebView webView;
     TextView scanStatus;
 
-    Handler handler = new Handler();
+    Handler handler = new Handler(Looper.getMainLooper());
     String lastText = "";
 
     int dp(int value) {
@@ -48,6 +50,7 @@ public class BubbleService extends Service {
             );
 
         params.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
+
         wm.addView(bubble, params);
 
         bubble.setOnClickListener(v -> showPanel());
@@ -79,11 +82,17 @@ public class BubbleService extends Service {
         panel.addView(stopScan);
 
         webView = new WebView(this);
-        webView.getSettings().setJavaScriptEnabled(true);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+
         webView.setWebViewClient(new WebViewClient());
 
-        panel.addView(webView,
-            new LinearLayout.LayoutParams(-1, 0, 1));
+        panel.addView(
+            webView,
+            new LinearLayout.LayoutParams(-1, 0, 1)
+        );
 
         webView.loadUrl("file:///android_asset/index.html");
 
@@ -101,26 +110,45 @@ public class BubbleService extends Service {
             );
 
         p.gravity = Gravity.CENTER;
+
         wm.addView(panel, p);
 
         startScan.setOnClickListener(v -> {
+
             Intent intent = new Intent(this, MainActivity.class);
+
             intent.setAction("REQUEST_SCAN");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
-                Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+            intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            );
+
             startActivity(intent);
 
             scanStatus.setText("Scanner: Permission Required");
         });
 
         stopScan.setOnClickListener(v -> {
-            stopService(new Intent(this, ScreenCaptureService.class));
+
+            stopService(
+                new Intent(this, ScreenCaptureService.class)
+            );
+
             scanStatus.setText("Scanner: STOPPED");
         });
 
         close.setOnClickListener(v -> {
+
             handler.removeCallbacks(updateTask);
+
+            if (webView != null) {
+                webView.stopLoading();
+                webView.destroy();
+            }
+
             wm.removeView(panel);
+
             panel = null;
             webView = null;
             scanStatus = null;
@@ -130,24 +158,27 @@ public class BubbleService extends Service {
     }
 
     Runnable updateTask = new Runnable() {
+
         @Override
         public void run() {
 
-            if (webView == null) return;
+            if (webView == null || panel == null) return;
 
             String text = getSharedPreferences(
-                "WG8", MODE_PRIVATE
+                "WG8",
+                MODE_PRIVATE
             ).getString("screen_text", "");
 
-            if (!text.equals(lastText) && !text.isEmpty()) {
+            if (!text.isEmpty() && !text.equals(lastText)) {
 
                 lastText = text;
 
-                String safe = org.json.JSONObject.quote(text);
+                String safe =
+                    org.json.JSONObject.quote(text);
 
                 webView.evaluateJavascript(
-                    "if(typeof receiveGameText==='function')" +
-                    "{receiveGameText(" + safe + ");}",
+                    "if(typeof receiveGameText === 'function'){" +
+                    "receiveGameText(" + safe + ");}",
                     null
                 );
             }
@@ -158,10 +189,20 @@ public class BubbleService extends Service {
 
     @Override
     public void onDestroy() {
+
         handler.removeCallbacks(updateTask);
 
-        if (panel != null) wm.removeView(panel);
-        if (bubble != null) wm.removeView(bubble);
+        if (panel != null) {
+            if (webView != null) {
+                webView.stopLoading();
+                webView.destroy();
+            }
+            wm.removeView(panel);
+        }
+
+        if (bubble != null) {
+            wm.removeView(bubble);
+        }
 
         super.onDestroy();
     }
