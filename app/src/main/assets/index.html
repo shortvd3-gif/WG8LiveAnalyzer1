@@ -1,221 +1,453 @@
-<!DOCTYPE html><html lang="bn">
+<!DOCTYPE html>
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WG8 Auto Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>WG8 Live Analyzer</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:12px;background:#08111f;color:white;font-family:Arial}
-.card{background:#14243a;padding:14px;margin-top:12px;border-radius:12px}
-.label{color:#9eb4cc;font-size:13px}
-.value{font-size:23px;color:#22e6a5;margin-top:8px}
-.small{font-size:12px;color:#9eb4cc}
-.result{background:#0b192b;padding:12px;border-radius:9px;margin-top:10px}
-button{width:100%;padding:12px;border:0;border-radius:8px;background:#c0392b;color:white;margin-top:10px}
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 12px;
+    background: #101827;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+h2 {
+    text-align: center;
+    color: #00e5ff;
+    margin-top: 5px;
+}
+
+.status {
+    background: #1e293b;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.card {
+    background: #1e293b;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+.label {
+    color: #aab7c8;
+    font-size: 12px;
+}
+
+.value {
+    font-size: 23px;
+    font-weight: bold;
+    margin-top: 6px;
+    color: #00e5ff;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #00bcd4;
+    color: #001018;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.result {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    background: #263449;
+    border-radius: 7px;
+    margin-top: 6px;
+}
+
+.green {
+    color: #00e676;
+}
+
+.red {
+    color: #ff5252;
+}
+
+.small {
+    color: #aab7c8;
+    font-size: 11px;
+}
 </style>
 </head>
-<body><div class="card">
-<h2 style="color:#22e6a5;text-align:center">WG8 LIVE ANALYZER</h2>
-<div class="small" style="text-align:center">Automatic Crash Statistics</div>
-</div><div class="card">
-<div class="label">SCANNER STATUS</div>
-<div class="value" id="status">Waiting for screen data</div>
-</div><div class="card">
-<div class="label">DETECTED GAME</div>
-<div class="value" id="game">Unknown</div>
-</div><div class="card">
-<div class="label">LATEST SCREEN TEXT</div>
-<div class="value" id="latest">Waiting...</div>
-</div><div class="card">
-<h3 style="color:#22e6a5">NEXT CRASH ESTIMATE</h3>
-<div class="label">ESTIMATED RANGE</div>
-<div class="value" id="estimate">Waiting for results...</div>
-<div class="label" style="margin-top:12px">DATA STATUS</div>
-<div class="value" id="confidence">Not enough data</div>
-<div class="result" id="analysis">
-Automatic result collection is waiting.
+
+<body>
+
+<h2>WG8 LIVE ANALYZER</h2>
+
+<div class="status">
+    Scanner Status:
+    <span id="scanner">WAITING FOR SCAN</span>
 </div>
-</div><div class="card">
-<div class="label">TOTAL RESULTS</div>
-<div class="value" id="total">0</div>
-<div class="label">AVERAGE</div>
-<div class="value" id="average">0x</div>
-<div class="label">HIGHEST</div>
-<div class="value" id="highest">0x</div>
-</div><div class="card">
-<h3>LIVE RESULT HISTORY</h3>
-<div id="history">No results detected</div>
-<button onclick="clearResults()">CLEAR HISTORY</button>
-</div><div class="card">
-<div class="small">
-OCR শুধু স্ক্রিনের লেখা শনাক্ত করে। সব গেমের ফলাফল স্বয়ংক্রিয়ভাবে সঠিকভাবে শনাক্ত নাও হতে পারে। Estimate অতীতের পরিসংখ্যান, নিশ্চিত ভবিষ্যদ্বাণী নয়।
+
+<div class="status">
+    Latest OCR Text:
+    <div id="ocrText">Waiting for screen text...</div>
 </div>
-</div><script>
+
+<div class="grid">
+
+    <div class="card">
+        <div class="label">TOTAL RESULTS</div>
+        <div class="value" id="total">0</div>
+    </div>
+
+    <div class="card">
+        <div class="label">AVERAGE</div>
+        <div class="value" id="average">0.00x</div>
+    </div>
+
+    <div class="card">
+        <div class="label">HIGHEST</div>
+        <div class="value green" id="highest">0.00x</div>
+    </div>
+
+    <div class="card">
+        <div class="label">LOWEST</div>
+        <div class="value red" id="lowest">0.00x</div>
+    </div>
+
+</div>
+
+<div class="card">
+    <div class="label">HISTORICAL ESTIMATE</div>
+    <div class="value" id="estimate">Waiting...</div>
+    <div class="small">
+        Based on previous results only. Not a prediction.
+    </div>
+</div>
+
+<div class="card">
+    <div class="label">LATEST RESULT</div>
+    <div class="value" id="latest">Waiting...</div>
+</div>
+
+<div class="card">
+    <b>RESULT HISTORY</b>
+    <div id="history"></div>
+</div>
+
+<button onclick="clearHistory()">CLEAR HISTORY</button>
+
+<script>
+
 let results = [];
-let lastScreenText = "";
+
+let previousSnapshot = [];
+
+let lastOCR = "";
+
+let pendingCandidate = "";
+let pendingCount = 0;
 
 try {
- results = JSON.parse(localStorage.getItem("wg8_results") || "[]");
- if (!Array.isArray(results)) results = [];
+    results = JSON.parse(
+        localStorage.getItem("wg8_results") || "[]"
+    );
+
+    previousSnapshot = JSON.parse(
+        localStorage.getItem("wg8_snapshot") || "[]"
+    );
+
 } catch(e) {
- results = [];
+    results = [];
+    previousSnapshot = [];
 }
 
-function saveResults(){
- localStorage.setItem("wg8_results", JSON.stringify(results));
+
+// Save data
+
+function saveData() {
+
+    localStorage.setItem(
+        "wg8_results",
+        JSON.stringify(results)
+    );
+
+    localStorage.setItem(
+        "wg8_snapshot",
+        JSON.stringify(previousSnapshot)
+    );
 }
 
-function receiveGameText(text){
 
- if(!text || text === lastScreenText) return;
- lastScreenText = text;
+// Extract multipliers from OCR
 
- document.getElementById("status").innerText = "Screen data received";
- document.getElementById("latest").innerText = text.substring(0,180);
+function extractMultipliers(text) {
 
- let game = "Unknown";
+    let regex = /(\d{1,5}(?:[.,]\d{1,3})?)\s*[x×]/gi;
 
- if(/aviator/i.test(text)) game = "Aviator";
- else if(/mines/i.test(text)) game = "Mines";
- else if(/crash/i.test(text)) game = "Crash";
- else if(/roulette/i.test(text)) game = "Roulette";
+    let matches = [...text.matchAll(regex)];
 
- document.getElementById("game").innerText = game;
+    return matches.map(match => {
 
- if(game !== "Aviator" && game !== "Crash"){
-  return;
- }
+        return Number(
+            match[1].replace(",", ".")
+        );
 
- autoDetectResults(text);
+    }).filter(n => {
+
+        return Number.isFinite(n) &&
+               n >= 1 &&
+               n <= 10000;
+
+    });
+
 }
 
-function autoDetectResults(text){
 
- let lines = text.split(/\n/);
- let found = [];
+// Find new results without deleting repeated values
 
- for(let line of lines){
+function findNewResults(current, previous) {
 
-  let lower = line.toLowerCase();
+    if (!previous.length) {
+        return current;
+    }
 
-  let matches = [...line.matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]/gi)];
+    if (!current.length) {
+        return [];
+    }
 
-  if(matches.length === 0) continue;
+    if (
+        JSON.stringify(current) ===
+        JSON.stringify(previous)
+    ) {
+        return [];
+    }
 
-  let historyLine =
-   /history|previous|recent|results|পূর্ববর্তী|ফলাফল/i.test(lower);
+    let best = 0;
+    let added = [];
 
-  let multipleResults = matches.length >= 2;
+    // New results appended at the end
 
-  let endedRound =
-   /crashed|flew away|round over|ended|busted/i.test(lower);
+    for (let k = 1;
+         k <= Math.min(previous.length, current.length);
+         k++) {
 
-  // একক চলমান multiplier-কে ফলাফল হিসেবে নেওয়া হবে না।
-  if(!historyLine && !multipleResults && !endedRound) continue;
+        let a = previous.slice(-k);
+        let b = current.slice(0, k);
 
-  for(let match of matches){
+        if (JSON.stringify(a) === JSON.stringify(b)) {
+            best = k;
+        }
+    }
 
-   let n = Number(match[1].replace(",", "."));
+    if (best > 0) {
+        added = current.slice(best);
+        return added;
+    }
 
-   if(Number.isFinite(n) && n >= 1 && n <= 10000){
-    found.push(n);
-   }
-  }
- }
+    // New results appeared at the beginning
 
- if(found.length === 0) return;
+    best = 0;
 
- let added = false;
+    for (let k = 1;
+         k <= Math.min(previous.length, current.length);
+         k++) {
 
- for(let n of found){
+        let a = current.slice(-k);
+        let b = previous.slice(0, k);
 
-  // একই স্ক্রিনের একই ফল বারবার জমা হওয়া আটকায়।
-  let key = n.toFixed(2);
+        if (JSON.stringify(a) === JSON.stringify(b)) {
+            best = k;
+        }
+    }
 
-  if(!results.some(r => r.key === key)){
-   results.push({
-    value:n,
-    key:key
-   });
-   added = true;
-  }
- }
+    if (best > 0) {
+        return current.slice(0, current.length - best);
+    }
 
- if(added){
-  saveResults();
-  analyze();
- }
+    // No reliable overlap: wait for a stable new snapshot
+
+    return [];
 }
 
-function median(arr){
- let sorted = [...arr].sort((a,b)=>a-b);
- let mid = Math.floor(sorted.length/2);
 
- return sorted.length % 2
-  ? sorted[mid]
-  : (sorted[mid-1]+sorted[mid])/2;
+// Add results
+
+function addResults(values) {
+
+    if (!values.length) return;
+
+    values.forEach(value => {
+
+        results.push({
+            value: value,
+            time: Date.now()
+        });
+
+    });
+
+    // Keep last 300 results
+
+    if (results.length > 300) {
+        results = results.slice(-300);
+    }
+
+    saveData();
+    updateDashboard();
 }
 
-function analyze(){
 
- let values = results.map(r => Number(r.value));
+// Receive OCR text from Android
 
- document.getElementById("total").innerText = values.length;
+function receiveGameText(text) {
 
- if(values.length === 0){
-  document.getElementById("estimate").innerText = "Waiting...";
-  document.getElementById("confidence").innerText = "Not enough data";
-  document.getElementById("analysis").innerText = "Waiting for automatic results.";
-  document.getElementById("history").innerText = "No results detected";
-  return;
- }
+    if (!text) return;
 
- let average = values.reduce((a,b)=>a+b,0)/values.length;
+    text = String(text);
 
- document.getElementById("average").innerText = average.toFixed(2)+"x";
- document.getElementById("highest").innerText =
-  Math.max(...values).toFixed(2)+"x";
+    lastOCR = text;
 
- document.getElementById("history").innerText =
-  values.slice().reverse().map(x=>x.toFixed(2)+"x").join(" | ");
+    document.getElementById("scanner").innerText =
+        "LIVE OCR RECEIVED";
 
- if(values.length < 5){
-  document.getElementById("estimate").innerText = "Collecting data...";
-  document.getElementById("confidence").innerText = "Insufficient data";
-  document.getElementById("analysis").innerText =
-   "আরও "+(5-values.length)+"টি ফলাফল প্রয়োজন।";
-  return;
- }
+    document.getElementById("ocrText").innerText =
+        text.substring(0, 1200);
 
- let recent = values.slice(-10);
- let avg = recent.reduce((a,b)=>a+b,0)/recent.length;
- let med = median(recent);
- let estimate = (avg+med)/2;
+    let current = extractMultipliers(text);
 
- let low = Math.max(1,estimate*0.75);
- let high = estimate*1.25;
+    if (!current.length) return;
 
- document.getElementById("estimate").innerText =
-  low.toFixed(2)+"x - "+high.toFixed(2)+"x";
+    let newResults = findNewResults(
+        current,
+        previousSnapshot
+    );
 
- document.getElementById("confidence").innerText =
-  "Historical data: "+values.length+" results";
+    if (newResults.length) {
+        addResults(newResults);
+    }
 
- document.getElementById("analysis").innerText =
-  "সর্বশেষ "+recent.length+"টি ফলাফলের গড় "+avg.toFixed(2)+
-  "x এবং মধ্যম মান "+med.toFixed(2)+
-  "x। এটি পরিসংখ্যানভিত্তিক Estimate, পরবর্তী Crash-এর নিশ্চয়তা নয়।";
+    previousSnapshot = current;
+
+    saveData();
+
 }
 
-function clearResults(){
- if(!confirm("সব History মুছে ফেলবেন?")) return;
 
- results = [];
- lastScreenText = "";
- saveResults();
- analyze();
+// Update dashboard
+
+function updateDashboard() {
+
+    let values = results.map(r => r.value);
+
+    document.getElementById("total").innerText =
+        values.length;
+
+    if (!values.length) {
+        return;
+    }
+
+    let sum = values.reduce((a,b) => a+b, 0);
+
+    let average = sum / values.length;
+
+    let highest = Math.max(...values);
+    let lowest = Math.min(...values);
+
+    document.getElementById("average").innerText =
+        average.toFixed(2) + "x";
+
+    document.getElementById("highest").innerText =
+        highest.toFixed(2) + "x";
+
+    document.getElementById("lowest").innerText =
+        lowest.toFixed(2) + "x";
+
+    document.getElementById("latest").innerText =
+        values[values.length - 1].toFixed(2) + "x";
+
+
+    // Historical range from last 10 results
+
+    let recent = values.slice(-10);
+
+    let recentAverage =
+        recent.reduce((a,b) => a+b, 0) / recent.length;
+
+    let low = Math.max(1, recentAverage * 0.7);
+    let high = recentAverage * 1.3;
+
+    document.getElementById("estimate").innerText =
+        low.toFixed(2) + "x - " +
+        high.toFixed(2) + "x";
+
+
+    // History display
+
+    let history = document.getElementById("history");
+
+    history.innerHTML = "";
+
+    values.slice().reverse().slice(0, 50).forEach(value => {
+
+        let row = document.createElement("div");
+
+        row.className = "result";
+
+        let name = document.createElement("span");
+        name.innerText = "Crash Result";
+
+        let number = document.createElement("b");
+        number.innerText = value.toFixed(2) + "x";
+
+        row.appendChild(name);
+        row.appendChild(number);
+
+        history.appendChild(row);
+
+    });
+
 }
 
-analyze();
-</script></body>
+
+// Clear all data
+
+function clearHistory() {
+
+    if (!confirm("Delete all saved results?")) {
+        return;
+    }
+
+    results = [];
+    previousSnapshot = [];
+
+    localStorage.removeItem("wg8_results");
+    localStorage.removeItem("wg8_snapshot");
+
+    updateDashboard();
+
+}
+
+
+// Load saved data
+
+updateDashboard();
+
+</script>
+
+</body>
 </html>
