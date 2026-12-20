@@ -1,2 +1,30 @@
-Invalid workflow file: .github/workflows/main.yml#L15
-You have an error in your yaml syntax on line 15
+name: WG8 APK Builder
+
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WG8-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
