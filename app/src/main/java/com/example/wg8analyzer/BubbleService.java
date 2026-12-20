@@ -4,28 +4,34 @@ import android.app.Service;
 import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.os.IBinder;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.webkit.WebView;
-import android.webkit.WebSettings;
+import android.webkit.WebViewClient;
 
 public class BubbleService extends Service {
 
     WindowManager wm;
     Button bubble;
     LinearLayout panel;
+    WebView webView;
+
+    Handler handler = new Handler();
+    String lastText = "";
 
     int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
+        return (int)(value * getResources()
+            .getDisplayMetrics().density);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        wm = (WindowManager)getSystemService(WINDOW_SERVICE);
 
         bubble = new Button(this);
         bubble.setText("WG8");
@@ -52,21 +58,16 @@ public class BubbleService extends Service {
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        WebView webView = new WebView(this);
+        webView = new WebView(this);
+        webView.getSettings().setJavaScriptEnabled(true);
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
+        webView.setWebViewClient(new WebViewClient());
 
         webView.loadUrl("file:///android_asset/index.html");
 
-        panel.addView(
-            webView,
-            new LinearLayout.LayoutParams(
-                -1, 0, 1
-            )
-        );
+        panel.addView(webView,
+            new LinearLayout.LayoutParams(-1, 0, 1));
 
         Button close = new Button(this);
         close.setText("CLOSE");
@@ -86,17 +87,50 @@ public class BubbleService extends Service {
         wm.addView(panel, p);
 
         close.setOnClickListener(v -> {
+            handler.removeCallbacks(updateTask);
             wm.removeView(panel);
             panel = null;
+            webView = null;
         });
+
+        handler.post(updateTask);
     }
+
+    Runnable updateTask = new Runnable() {
+        @Override
+        public void run() {
+
+            if (webView == null) return;
+
+            String text = getSharedPreferences(
+                "WG8", MODE_PRIVATE
+            ).getString("screen_text", "");
+
+            if (!text.equals(lastText) && !text.isEmpty()) {
+
+                lastText = text;
+
+                String safe = org.json.JSONObject.quote(text);
+
+                webView.evaluateJavascript(
+                    "if(typeof receiveGameText==='function')" +
+                    "{receiveGameText(" + safe + ");}",
+                    null
+                );
+            }
+
+            handler.postDelayed(this, 2000);
+        }
+    };
 
     @Override
     public void onDestroy() {
-        super.onDestroy();
+        handler.removeCallbacks(updateTask);
 
         if (panel != null) wm.removeView(panel);
         if (bubble != null) wm.removeView(bubble);
+
+        super.onDestroy();
     }
 
     @Override
