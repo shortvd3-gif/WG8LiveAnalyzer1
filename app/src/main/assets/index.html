@@ -1,0 +1,57 @@
+<div id="wg8-live" style="font-family:Arial;background:#101827;color:white;padding:16px;border-radius:14px;max-width:500px">
+  <h2 style="margin-top:0;color:#38d9a9">WG8 LIVE ANALYZER</h2>
+  <p>গেমের দৃশ্যমান ফলাফল লিখে বিশ্লেষণ করুন।</p><label>ফলাফল লিখুন (যেমন: 1.5x, 2.3x, 0)</label>
+<input id="wg8-input" placeholder="ফলাফল লিখুন" style="width:100%;padding:12px;margin:10px 0;box-sizing:border-box;border-radius:8px;border:0">
+
+<button id="wg8-add" style="padding:12px;background:#16a085;color:white;border:0;border-radius:8px;width:100%">ফলাফল যোগ করুন</button>
+
+  <div style="margin-top:16px;background:#1e293b;padding:12px;border-radius:10px">
+    <b>মোট ফলাফল:</b> <span id="wg8-total">0</span><br>
+    <b>গড়:</b> <span id="wg8-average">0</span><br>
+    <b>সর্বোচ্চ:</b> <span id="wg8-high">0</span><br>
+    <b>সর্বশেষ ফলাফল:</b> <span id="wg8-last">নেই</span>
+  </div>  <h3>বিশ্লেষণ</h3>
+  <div id="wg8-analysis" aria-live="polite">এখনো কোনো তথ্য নেই।</div>  <h3>ফলাফলের ইতিহাস</h3>
+  <div id="wg8-history">কোনো ফলাফল যোগ করা হয়নি।</div><button id="wg8-clear" style="padding:10px;background:#b33;color:white;border:0;border-radius:8px;margin-top:12px">সব মুছুন</button>
+
+  <p style="font-size:12px;color:#aab5c5">এটি অতীতের তথ্যের পরিসংখ্যান। পরবর্তী ফলাফল বা নিশ্চিত জয় অনুমান করে না।</p>
+</div><script>
+(function(){
+ const root=document.getElementById('wg8-live');
+ if(root.dataset.ready)return;
+ root.dataset.ready='1';
+ let values=[];
+ const $=id=>root.querySelector('#wg8-'+id);
+ function render(){
+   $('total').textContent=values.length;
+   const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
+   $('average').textContent=avg.toFixed(2);
+   $('high').textContent=values.length?Math.max(...values).toFixed(2):'0';
+   $('last').textContent=values.length?values[values.length-1].toFixed(2):'নেই';
+   $('history').textContent=values.length?values.slice().reverse().map(v=>v.toFixed(2)+'x').join(' | '):'কোনো ফলাফল যোগ করা হয়নি।';
+   if(values.length<3){
+     $('analysis').textContent='বিশ্লেষণের জন্য অন্তত ৩টি ফলাফল যোগ করুন।';
+   }else{
+     const recent=values.slice(-5);
+     const mean=recent.reduce((a,b)=>a+b,0)/recent.length;
+     $('analysis').textContent='সর্বশেষ '+recent.length+' ফলাফলের গড় '+mean.toFixed(2)+'x। এটি শুধু অতীতের পরিসংখ্যান; পরবর্তী ফলাফলের নিশ্চয়তা নয়।';
+   }
+ }
+ $('add').addEventListener('click',()=>{
+   const raw=$('input').value.trim().replace(/x$/i,'');
+   const n=Number(raw);
+   if(raw===''||!Number.isFinite(n)||n<0||n>100000){
+     $('analysis').textContent='সঠিক সংখ্যা লিখুন।';
+     return;
+   }
+   values.push(n);
+   $('input').value='';
+   render();
+ });
+ $('clear').addEventListener('click',()=>{
+   values=[];
+   render();
+ });
+ render();
+})();
+</script>
