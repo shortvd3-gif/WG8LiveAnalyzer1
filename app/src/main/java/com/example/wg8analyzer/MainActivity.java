@@ -98,4 +98,10 @@ public class MainActivity extends Activity {
                     startService(service);
                 }
 
-                status
+                status.setText("Screen Scan Started");
+            } else {
+                status.setText("Screen Permission Denied");
+            }
+        }
+    }
+}
