@@ -1,227 +1,221 @@
-<!DOCTYPE html>
-<html lang="bn">
+<!DOCTYPE html><html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WG8 Live Analyzer</title>
-
+<title>WG8 Auto Analyzer</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:15px;background:#08111f;
- color:white;font-family:Arial,sans-serif
-}
-.card{
- background:#14243a;padding:15px;margin-top:13px;
- border-radius:12px
-}
+body{margin:0;padding:12px;background:#08111f;color:white;font-family:Arial}
+.card{background:#14243a;padding:14px;margin-top:12px;border-radius:12px}
 .label{color:#9eb4cc;font-size:13px}
-.value{font-size:22px;color:#22e6a5;margin-top:7px}
-button{
- width:100%;padding:13px;border:0;border-radius:9px;
- background:#13b889;color:white;font-size:16px;margin-top:10px
-}
-input{
- width:100%;padding:13px;margin-top:10px;
- border-radius:8px;border:1px solid #456;color:#111;
- font-size:17px
-}
-.result{
- background:#0b192b;padding:12px;border-radius:9px;
- margin-top:10px
-}
+.value{font-size:23px;color:#22e6a5;margin-top:8px}
 .small{font-size:12px;color:#9eb4cc}
+.result{background:#0b192b;padding:12px;border-radius:9px;margin-top:10px}
+button{width:100%;padding:12px;border:0;border-radius:8px;background:#c0392b;color:white;margin-top:10px}
 </style>
 </head>
-
-<body>
-
-<div class="card">
+<body><div class="card">
 <h2 style="color:#22e6a5;text-align:center">WG8 LIVE ANALYZER</h2>
-<div class="small" style="text-align:center">Crash Statistics Analyzer</div>
-</div>
-
-<div class="card">
-<div class="label">GAME STATUS</div>
-<div class="value" id="status">Waiting for screen data...</div>
-</div>
-
-<div class="card">
+<div class="small" style="text-align:center">Automatic Crash Statistics</div>
+</div><div class="card">
+<div class="label">SCANNER STATUS</div>
+<div class="value" id="status">Waiting for screen data</div>
+</div><div class="card">
 <div class="label">DETECTED GAME</div>
-<div class="value" id="game">Not detected</div>
-</div>
-
-<div class="card">
-<div class="label">LATEST OCR TEXT</div>
-<div class="value" id="latest">No result</div>
-</div>
-
-<div class="card">
-<h3>CRASH RESULT INPUT</h3>
-<div class="small">আগের Crash ফলাফল লিখুন। যেমন: 1.25</div>
-<input id="numberInput" type="number"
- step="0.01" min="1" placeholder="যেমন 1.25">
-<button onclick="addManualResult()">ADD RESULT</button>
-</div>
-
-<div class="card">
+<div class="value" id="game">Unknown</div>
+</div><div class="card">
+<div class="label">LATEST SCREEN TEXT</div>
+<div class="value" id="latest">Waiting...</div>
+</div><div class="card">
 <h3 style="color:#22e6a5">NEXT CRASH ESTIMATE</h3>
 <div class="label">ESTIMATED RANGE</div>
-<div class="value" id="estimate">অপেক্ষা করছে...</div>
-
-<div class="label" style="margin-top:12px">CONFIDENCE</div>
+<div class="value" id="estimate">Waiting for results...</div>
+<div class="label" style="margin-top:12px">DATA STATUS</div>
 <div class="value" id="confidence">Not enough data</div>
-
 <div class="result" id="analysis">
-কমপক্ষে ৫টি আগের ফলাফল যোগ করুন।
+Automatic result collection is waiting.
 </div>
-</div>
-
-<div class="card">
+</div><div class="card">
 <div class="label">TOTAL RESULTS</div>
 <div class="value" id="total">0</div>
-
 <div class="label">AVERAGE</div>
-<div class="value" id="average">0</div>
-
-<div class="label">HIGHEST RESULT</div>
-<div class="value" id="highest">0</div>
-</div>
-
-<div class="card">
-<h3>RESULT HISTORY</h3>
-<div id="history">No data available</div>
+<div class="value" id="average">0x</div>
+<div class="label">HIGHEST</div>
+<div class="value" id="highest">0x</div>
+</div><div class="card">
+<h3>LIVE RESULT HISTORY</h3>
+<div id="history">No results detected</div>
 <button onclick="clearResults()">CLEAR HISTORY</button>
-</div>
-
-<div class="card">
+</div><div class="card">
 <div class="small">
-এই Estimate অতীতের ফলাফলের পরিসংখ্যানভিত্তিক হিসাব।
-Crash গেমের পরবর্তী ফল RNG-এর কারণে সম্পূর্ণ আলাদা হতে পারে।
-এটি নিশ্চিত Prediction নয়।
+OCR শুধু স্ক্রিনের লেখা শনাক্ত করে। সব গেমের ফলাফল স্বয়ংক্রিয়ভাবে সঠিকভাবে শনাক্ত নাও হতে পারে। Estimate অতীতের পরিসংখ্যান, নিশ্চিত ভবিষ্যদ্বাণী নয়।
 </div>
-</div>
-
-<script>
-
+</div><script>
 let results = [];
+let lastScreenText = "";
+
+try {
+ results = JSON.parse(localStorage.getItem("wg8_results") || "[]");
+ if (!Array.isArray(results)) results = [];
+} catch(e) {
+ results = [];
+}
+
+function saveResults(){
+ localStorage.setItem("wg8_results", JSON.stringify(results));
+}
 
 function receiveGameText(text){
 
- document.getElementById("status").innerText =
- "Screen data received";
+ if(!text || text === lastScreenText) return;
+ lastScreenText = text;
 
- let gameName = "Unknown game";
+ document.getElementById("status").innerText = "Screen data received";
+ document.getElementById("latest").innerText = text.substring(0,180);
 
- if(/aviator/i.test(text)) gameName="Aviator";
- else if(/mines/i.test(text)) gameName="Mines";
- else if(/crash/i.test(text)) gameName="Crash";
- else if(/roulette/i.test(text)) gameName="Roulette";
+ let game = "Unknown";
 
- document.getElementById("game").innerText=gameName;
+ if(/aviator/i.test(text)) game = "Aviator";
+ else if(/mines/i.test(text)) game = "Mines";
+ else if(/crash/i.test(text)) game = "Crash";
+ else if(/roulette/i.test(text)) game = "Roulette";
 
- document.getElementById("latest").innerText =
- text.substring(0,150);
-}
+ document.getElementById("game").innerText = game;
 
-function addManualResult(){
-
- let input=document.getElementById("numberInput");
- let n=Number(input.value);
-
- if(!Number.isFinite(n) || n<1){
-  alert("সঠিক Crash ফলাফল লিখুন");
+ if(game !== "Aviator" && game !== "Crash"){
   return;
  }
 
- results.push(n);
- input.value="";
- analyze();
+ autoDetectResults(text);
+}
+
+function autoDetectResults(text){
+
+ let lines = text.split(/\n/);
+ let found = [];
+
+ for(let line of lines){
+
+  let lower = line.toLowerCase();
+
+  let matches = [...line.matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]/gi)];
+
+  if(matches.length === 0) continue;
+
+  let historyLine =
+   /history|previous|recent|results|পূর্ববর্তী|ফলাফল/i.test(lower);
+
+  let multipleResults = matches.length >= 2;
+
+  let endedRound =
+   /crashed|flew away|round over|ended|busted/i.test(lower);
+
+  // একক চলমান multiplier-কে ফলাফল হিসেবে নেওয়া হবে না।
+  if(!historyLine && !multipleResults && !endedRound) continue;
+
+  for(let match of matches){
+
+   let n = Number(match[1].replace(",", "."));
+
+   if(Number.isFinite(n) && n >= 1 && n <= 10000){
+    found.push(n);
+   }
+  }
+ }
+
+ if(found.length === 0) return;
+
+ let added = false;
+
+ for(let n of found){
+
+  // একই স্ক্রিনের একই ফল বারবার জমা হওয়া আটকায়।
+  let key = n.toFixed(2);
+
+  if(!results.some(r => r.key === key)){
+   results.push({
+    value:n,
+    key:key
+   });
+   added = true;
+  }
+ }
+
+ if(added){
+  saveResults();
+  analyze();
+ }
 }
 
 function median(arr){
+ let sorted = [...arr].sort((a,b)=>a-b);
+ let mid = Math.floor(sorted.length/2);
 
- let sorted=[...arr].sort((a,b)=>a-b);
- let mid=Math.floor(sorted.length/2);
-
- if(sorted.length%2===0){
-  return (sorted[mid-1]+sorted[mid])/2;
- }
-
- return sorted[mid];
+ return sorted.length % 2
+  ? sorted[mid]
+  : (sorted[mid-1]+sorted[mid])/2;
 }
 
 function analyze(){
 
- document.getElementById("total").innerText=results.length;
+ let values = results.map(r => Number(r.value));
 
- if(results.length===0){
-  document.getElementById("average").innerText="0";
-  document.getElementById("highest").innerText="0";
-  document.getElementById("estimate").innerText="অপেক্ষা করছে...";
-  document.getElementById("confidence").innerText="Not enough data";
-  document.getElementById("history").innerText="No data available";
+ document.getElementById("total").innerText = values.length;
+
+ if(values.length === 0){
+  document.getElementById("estimate").innerText = "Waiting...";
+  document.getElementById("confidence").innerText = "Not enough data";
+  document.getElementById("analysis").innerText = "Waiting for automatic results.";
+  document.getElementById("history").innerText = "No results detected";
   return;
  }
 
- let sum=results.reduce((a,b)=>a+b,0);
- let average=sum/results.length;
+ let average = values.reduce((a,b)=>a+b,0)/values.length;
 
- document.getElementById("average").innerText=average.toFixed(2)+"x";
- document.getElementById("highest").innerText=
- Math.max(...results).toFixed(2)+"x";
+ document.getElementById("average").innerText = average.toFixed(2)+"x";
+ document.getElementById("highest").innerText =
+  Math.max(...values).toFixed(2)+"x";
 
- document.getElementById("history").innerText=
- results.slice().reverse().map(x=>x.toFixed(2)+"x").join(" | ");
+ document.getElementById("history").innerText =
+  values.slice().reverse().map(x=>x.toFixed(2)+"x").join(" | ");
 
- if(results.length<5){
-
-  document.getElementById("estimate").innerText="আরও ফলাফল প্রয়োজন";
-  document.getElementById("confidence").innerText="Insufficient data";
-  document.getElementById("analysis").innerText=
-  "কমপক্ষে ৫টি ফলাফল যোগ করুন। এখন পর্যন্ত "+results.length+"টি আছে।";
+ if(values.length < 5){
+  document.getElementById("estimate").innerText = "Collecting data...";
+  document.getElementById("confidence").innerText = "Insufficient data";
+  document.getElementById("analysis").innerText =
+   "আরও "+(5-values.length)+"টি ফলাফল প্রয়োজন।";
   return;
  }
 
- let recent=results.slice(-10);
- let avg=recent.reduce((a,b)=>a+b,0)/recent.length;
- let med=median(recent);
+ let recent = values.slice(-10);
+ let avg = recent.reduce((a,b)=>a+b,0)/recent.length;
+ let med = median(recent);
+ let estimate = (avg+med)/2;
 
- let estimate=(avg+med)/2;
+ let low = Math.max(1,estimate*0.75);
+ let high = estimate*1.25;
 
- let low=Math.max(1,estimate*0.75);
- let high=estimate*1.25;
+ document.getElementById("estimate").innerText =
+  low.toFixed(2)+"x - "+high.toFixed(2)+"x";
 
- let confidence;
+ document.getElementById("confidence").innerText =
+  "Historical data: "+values.length+" results";
 
- if(results.length>=20){
-  confidence="Historical data: More";
- }else if(results.length>=10){
-  confidence="Historical data: Medium";
- }else{
-  confidence="Historical data: Limited";
- }
-
- document.getElementById("estimate").innerText=
- low.toFixed(2)+"x - "+high.toFixed(2)+"x";
-
- document.getElementById("confidence").innerText=confidence;
-
- document.getElementById("analysis").innerText=
- "সর্বশেষ "+recent.length+"টি ফলাফলের গড়: "+
- avg.toFixed(2)+"x। মধ্যম মান: "+med.toFixed(2)+
- "x। Estimate এই দুই মানের ভিত্তিতে তৈরি। এটি পরবর্তী Crash-এর নিশ্চয়তা বা জেতার সম্ভাবনা নয়।";
+ document.getElementById("analysis").innerText =
+  "সর্বশেষ "+recent.length+"টি ফলাফলের গড় "+avg.toFixed(2)+
+  "x এবং মধ্যম মান "+med.toFixed(2)+
+  "x। এটি পরিসংখ্যানভিত্তিক Estimate, পরবর্তী Crash-এর নিশ্চয়তা নয়।";
 }
 
 function clearResults(){
+ if(!confirm("সব History মুছে ফেলবেন?")) return;
 
- if(!confirm("সব ফলাফল মুছে ফেলবেন?"))return;
-
- results=[];
+ results = [];
+ lastScreenText = "";
+ saveResults();
  analyze();
 }
 
-</script>
-
-</body>
+analyze();
+</script></body>
 </html>
