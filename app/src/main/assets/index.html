@@ -8,46 +8,27 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- padding:15px;
- background:#08111f;
- color:white;
- font-family:Arial,sans-serif;
+ margin:0;padding:15px;background:#08111f;
+ color:white;font-family:Arial,sans-serif
 }
-.header{
- text-align:center;
- padding:15px;
- background:#14243a;
- border-radius:15px;
-}
-.header h2{color:#22e6a5}
 .card{
- background:#14243a;
- padding:15px;
- margin-top:13px;
- border-radius:12px;
+ background:#14243a;padding:15px;margin-top:13px;
+ border-radius:12px
 }
 .label{color:#9eb4cc;font-size:13px}
-.value{
- font-size:22px;
- color:#22e6a5;
- margin-top:7px;
-}
+.value{font-size:22px;color:#22e6a5;margin-top:7px}
 button{
- width:100%;
- padding:13px;
- border:0;
- border-radius:9px;
- background:#13b889;
- color:white;
- font-size:16px;
- margin-top:10px;
+ width:100%;padding:13px;border:0;border-radius:9px;
+ background:#13b889;color:white;font-size:16px;margin-top:10px
+}
+input{
+ width:100%;padding:13px;margin-top:10px;
+ border-radius:8px;border:1px solid #456;color:#111;
+ font-size:17px
 }
 .result{
- background:#0b192b;
- padding:12px;
- border-radius:9px;
- margin-top:10px;
+ background:#0b192b;padding:12px;border-radius:9px;
+ margin-top:10px
 }
 .small{font-size:12px;color:#9eb4cc}
 </style>
@@ -55,9 +36,9 @@ button{
 
 <body>
 
-<div class="header">
-<h2>WG8 LIVE ANALYZER</h2>
-<div class="small">Automatic Game Analysis System</div>
+<div class="card">
+<h2 style="color:#22e6a5;text-align:center">WG8 LIVE ANALYZER</h2>
+<div class="small" style="text-align:center">Crash Statistics Analyzer</div>
 </div>
 
 <div class="card">
@@ -71,8 +52,29 @@ button{
 </div>
 
 <div class="card">
-<div class="label">LATEST DETECTED RESULT</div>
+<div class="label">LATEST OCR TEXT</div>
 <div class="value" id="latest">No result</div>
+</div>
+
+<div class="card">
+<h3>CRASH RESULT INPUT</h3>
+<div class="small">আগের Crash ফলাফল লিখুন। যেমন: 1.25</div>
+<input id="numberInput" type="number"
+ step="0.01" min="1" placeholder="যেমন 1.25">
+<button onclick="addManualResult()">ADD RESULT</button>
+</div>
+
+<div class="card">
+<h3 style="color:#22e6a5">NEXT CRASH ESTIMATE</h3>
+<div class="label">ESTIMATED RANGE</div>
+<div class="value" id="estimate">অপেক্ষা করছে...</div>
+
+<div class="label" style="margin-top:12px">CONFIDENCE</div>
+<div class="value" id="confidence">Not enough data</div>
+
+<div class="result" id="analysis">
+কমপক্ষে ৫টি আগের ফলাফল যোগ করুন।
+</div>
 </div>
 
 <div class="card">
@@ -87,21 +89,16 @@ button{
 </div>
 
 <div class="card">
-<h3>LIVE ANALYSIS</h3>
-<div class="result" id="analysis">
-Waiting for detected game results...
-</div>
-</div>
-
-<div class="card">
 <h3>RESULT HISTORY</h3>
 <div id="history">No data available</div>
+<button onclick="clearResults()">CLEAR HISTORY</button>
 </div>
 
 <div class="card">
 <div class="small">
-এই সিস্টেম দৃশ্যমান ফলাফলের পরিসংখ্যান বিশ্লেষণ করবে।
-Random গেমের পরবর্তী ফলাফল নিশ্চিতভাবে অনুমান করা সম্ভব নয়।
+এই Estimate অতীতের ফলাফলের পরিসংখ্যানভিত্তিক হিসাব।
+Crash গেমের পরবর্তী ফল RNG-এর কারণে সম্পূর্ণ আলাদা হতে পারে।
+এটি নিশ্চিত Prediction নয়।
 </div>
 </div>
 
@@ -123,49 +120,105 @@ function receiveGameText(text){
 
  document.getElementById("game").innerText=gameName;
 
- // OCR থেকে পাওয়া টেক্সট এখানে প্রদর্শিত হবে
  document.getElementById("latest").innerText =
- text.substring(0,100);
+ text.substring(0,150);
+}
 
+function addManualResult(){
+
+ let input=document.getElementById("numberInput");
+ let n=Number(input.value);
+
+ if(!Number.isFinite(n) || n<1){
+  alert("সঠিক Crash ফলাফল লিখুন");
+  return;
+ }
+
+ results.push(n);
+ input.value="";
  analyze();
 }
 
-function addDetectedNumber(number){
+function median(arr){
 
- let n=Number(number);
+ let sorted=[...arr].sort((a,b)=>a-b);
+ let mid=Math.floor(sorted.length/2);
 
- if(!Number.isFinite(n)) return;
+ if(sorted.length%2===0){
+  return (sorted[mid-1]+sorted[mid])/2;
+ }
 
- results.push(n);
- analyze();
+ return sorted[mid];
 }
 
 function analyze(){
 
  document.getElementById("total").innerText=results.length;
 
- if(results.length===0)return;
+ if(results.length===0){
+  document.getElementById("average").innerText="0";
+  document.getElementById("highest").innerText="0";
+  document.getElementById("estimate").innerText="অপেক্ষা করছে...";
+  document.getElementById("confidence").innerText="Not enough data";
+  document.getElementById("history").innerText="No data available";
+  return;
+ }
 
  let sum=results.reduce((a,b)=>a+b,0);
+ let average=sum/results.length;
 
- document.getElementById("average").innerText=
- (sum/results.length).toFixed(2);
-
+ document.getElementById("average").innerText=average.toFixed(2)+"x";
  document.getElementById("highest").innerText=
- Math.max(...results).toFixed(2);
-
- document.getElementById("latest").innerText=
- results[results.length-1];
+ Math.max(...results).toFixed(2)+"x";
 
  document.getElementById("history").innerText=
- results.slice().reverse().join(" | ");
+ results.slice().reverse().map(x=>x.toFixed(2)+"x").join(" | ");
+
+ if(results.length<5){
+
+  document.getElementById("estimate").innerText="আরও ফলাফল প্রয়োজন";
+  document.getElementById("confidence").innerText="Insufficient data";
+  document.getElementById("analysis").innerText=
+  "কমপক্ষে ৫টি ফলাফল যোগ করুন। এখন পর্যন্ত "+results.length+"টি আছে।";
+  return;
+ }
+
+ let recent=results.slice(-10);
+ let avg=recent.reduce((a,b)=>a+b,0)/recent.length;
+ let med=median(recent);
+
+ let estimate=(avg+med)/2;
+
+ let low=Math.max(1,estimate*0.75);
+ let high=estimate*1.25;
+
+ let confidence;
+
+ if(results.length>=20){
+  confidence="Historical data: More";
+ }else if(results.length>=10){
+  confidence="Historical data: Medium";
+ }else{
+  confidence="Historical data: Limited";
+ }
+
+ document.getElementById("estimate").innerText=
+ low.toFixed(2)+"x - "+high.toFixed(2)+"x";
+
+ document.getElementById("confidence").innerText=confidence;
 
  document.getElementById("analysis").innerText=
- "সর্বশেষ "+Math.min(5,results.length)+
- "টি ফলাফলের গড়: "+
- (results.slice(-5).reduce((a,b)=>a+b,0)/
- results.slice(-5).length).toFixed(2)+
- ". এটি অতীতের তথ্যের বিশ্লেষণ, পরবর্তী ফলাফলের নিশ্চয়তা নয়।";
+ "সর্বশেষ "+recent.length+"টি ফলাফলের গড়: "+
+ avg.toFixed(2)+"x। মধ্যম মান: "+med.toFixed(2)+
+ "x। Estimate এই দুই মানের ভিত্তিতে তৈরি। এটি পরবর্তী Crash-এর নিশ্চয়তা বা জেতার সম্ভাবনা নয়।";
+}
+
+function clearResults(){
+
+ if(!confirm("সব ফলাফল মুছে ফেলবেন?"))return;
+
+ results=[];
+ analyze();
 }
 
 </script>
