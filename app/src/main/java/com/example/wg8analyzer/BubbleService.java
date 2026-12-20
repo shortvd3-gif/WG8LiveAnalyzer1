@@ -7,14 +7,19 @@ import android.os.IBinder;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.TextView;
 import android.widget.LinearLayout;
+import android.webkit.WebView;
+import android.webkit.WebSettings;
 
 public class BubbleService extends Service {
 
     WindowManager wm;
     Button bubble;
     LinearLayout panel;
+
+    int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
 
     @Override
     public void onCreate() {
@@ -27,8 +32,8 @@ public class BubbleService extends Service {
 
         WindowManager.LayoutParams params =
             new WindowManager.LayoutParams(
-                150,
-                120,
+                dp(65),
+                dp(55),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT
@@ -47,16 +52,21 @@ public class BubbleService extends Service {
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(20, 20, 20, 20);
+        panel.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        TextView text = new TextView(this);
-        text.setText(
-            "WG8 LIVE ANALYZER\n\n" +
-            "Floating Analyzer Active\n\n" +
-            "Game results cannot be predicted with certainty."
+        WebView webView = new WebView(this);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+
+        webView.loadUrl("file:///android_asset/index.html");
+
+        panel.addView(
+            webView,
+            new LinearLayout.LayoutParams(
+                -1, 0, 1
+            )
         );
-
-        panel.addView(text);
 
         Button close = new Button(this);
         close.setText("CLOSE");
@@ -64,10 +74,10 @@ public class BubbleService extends Service {
 
         WindowManager.LayoutParams p =
             new WindowManager.LayoutParams(
-                650,
-                WindowManager.LayoutParams.WRAP_CONTENT,
+                dp(340),
+                dp(550),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT
             );
 
