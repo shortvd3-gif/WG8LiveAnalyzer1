@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -18,6 +19,7 @@ public class BubbleService extends Service {
     Button bubble;
     LinearLayout panel;
     WebView webView;
+    TextView scanStatus;
 
     Handler handler = new Handler();
     String lastText = "";
@@ -46,7 +48,6 @@ public class BubbleService extends Service {
             );
 
         params.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
-
         wm.addView(bubble, params);
 
         bubble.setOnClickListener(v -> showPanel());
@@ -58,16 +59,33 @@ public class BubbleService extends Service {
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        TextView title = new TextView(this);
+        title.setText("WG8 LIVE ANALYZER");
+        title.setTextSize(20);
+        panel.addView(title);
+
+        scanStatus = new TextView(this);
+        scanStatus.setText("Scanner: STOPPED");
+        panel.addView(scanStatus);
+
+        Button startScan = new Button(this);
+        startScan.setText("START SCAN");
+        panel.addView(startScan);
+
+        Button stopScan = new Button(this);
+        stopScan.setText("STOP SCAN");
+        panel.addView(stopScan);
 
         webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
-
         webView.setWebViewClient(new WebViewClient());
-
-        webView.loadUrl("file:///android_asset/index.html");
 
         panel.addView(webView,
             new LinearLayout.LayoutParams(-1, 0, 1));
+
+        webView.loadUrl("file:///android_asset/index.html");
 
         Button close = new Button(this);
         close.setText("CLOSE");
@@ -83,14 +101,29 @@ public class BubbleService extends Service {
             );
 
         p.gravity = Gravity.CENTER;
-
         wm.addView(panel, p);
+
+        startScan.setOnClickListener(v -> {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.setAction("REQUEST_SCAN");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
+                Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+
+            scanStatus.setText("Scanner: Permission Required");
+        });
+
+        stopScan.setOnClickListener(v -> {
+            stopService(new Intent(this, ScreenCaptureService.class));
+            scanStatus.setText("Scanner: STOPPED");
+        });
 
         close.setOnClickListener(v -> {
             handler.removeCallbacks(updateTask);
             wm.removeView(panel);
             panel = null;
             webView = null;
+            scanStatus = null;
         });
 
         handler.post(updateTask);
