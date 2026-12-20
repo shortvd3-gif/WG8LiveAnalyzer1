@@ -1,57 +1,174 @@
-<div id="wg8-live" style="font-family:Arial;background:#101827;color:white;padding:16px;border-radius:14px;max-width:500px">
-  <h2 style="margin-top:0;color:#38d9a9">WG8 LIVE ANALYZER</h2>
-  <p>গেমের দৃশ্যমান ফলাফল লিখে বিশ্লেষণ করুন।</p><label>ফলাফল লিখুন (যেমন: 1.5x, 2.3x, 0)</label>
-<input id="wg8-input" placeholder="ফলাফল লিখুন" style="width:100%;padding:12px;margin:10px 0;box-sizing:border-box;border-radius:8px;border:0">
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WG8 Live Analyzer</title>
 
-<button id="wg8-add" style="padding:12px;background:#16a085;color:white;border:0;border-radius:8px;width:100%">ফলাফল যোগ করুন</button>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:15px;
+ background:#08111f;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+.header{
+ text-align:center;
+ padding:15px;
+ background:#14243a;
+ border-radius:15px;
+}
+.header h2{color:#22e6a5}
+.card{
+ background:#14243a;
+ padding:15px;
+ margin-top:13px;
+ border-radius:12px;
+}
+.label{color:#9eb4cc;font-size:13px}
+.value{
+ font-size:22px;
+ color:#22e6a5;
+ margin-top:7px;
+}
+button{
+ width:100%;
+ padding:13px;
+ border:0;
+ border-radius:9px;
+ background:#13b889;
+ color:white;
+ font-size:16px;
+ margin-top:10px;
+}
+.result{
+ background:#0b192b;
+ padding:12px;
+ border-radius:9px;
+ margin-top:10px;
+}
+.small{font-size:12px;color:#9eb4cc}
+</style>
+</head>
 
-  <div style="margin-top:16px;background:#1e293b;padding:12px;border-radius:10px">
-    <b>মোট ফলাফল:</b> <span id="wg8-total">0</span><br>
-    <b>গড়:</b> <span id="wg8-average">0</span><br>
-    <b>সর্বোচ্চ:</b> <span id="wg8-high">0</span><br>
-    <b>সর্বশেষ ফলাফল:</b> <span id="wg8-last">নেই</span>
-  </div>  <h3>বিশ্লেষণ</h3>
-  <div id="wg8-analysis" aria-live="polite">এখনো কোনো তথ্য নেই।</div>  <h3>ফলাফলের ইতিহাস</h3>
-  <div id="wg8-history">কোনো ফলাফল যোগ করা হয়নি।</div><button id="wg8-clear" style="padding:10px;background:#b33;color:white;border:0;border-radius:8px;margin-top:12px">সব মুছুন</button>
+<body>
 
-  <p style="font-size:12px;color:#aab5c5">এটি অতীতের তথ্যের পরিসংখ্যান। পরবর্তী ফলাফল বা নিশ্চিত জয় অনুমান করে না।</p>
-</div><script>
-(function(){
- const root=document.getElementById('wg8-live');
- if(root.dataset.ready)return;
- root.dataset.ready='1';
- let values=[];
- const $=id=>root.querySelector('#wg8-'+id);
- function render(){
-   $('total').textContent=values.length;
-   const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
-   $('average').textContent=avg.toFixed(2);
-   $('high').textContent=values.length?Math.max(...values).toFixed(2):'0';
-   $('last').textContent=values.length?values[values.length-1].toFixed(2):'নেই';
-   $('history').textContent=values.length?values.slice().reverse().map(v=>v.toFixed(2)+'x').join(' | '):'কোনো ফলাফল যোগ করা হয়নি।';
-   if(values.length<3){
-     $('analysis').textContent='বিশ্লেষণের জন্য অন্তত ৩টি ফলাফল যোগ করুন।';
-   }else{
-     const recent=values.slice(-5);
-     const mean=recent.reduce((a,b)=>a+b,0)/recent.length;
-     $('analysis').textContent='সর্বশেষ '+recent.length+' ফলাফলের গড় '+mean.toFixed(2)+'x। এটি শুধু অতীতের পরিসংখ্যান; পরবর্তী ফলাফলের নিশ্চয়তা নয়।';
-   }
- }
- $('add').addEventListener('click',()=>{
-   const raw=$('input').value.trim().replace(/x$/i,'');
-   const n=Number(raw);
-   if(raw===''||!Number.isFinite(n)||n<0||n>100000){
-     $('analysis').textContent='সঠিক সংখ্যা লিখুন।';
-     return;
-   }
-   values.push(n);
-   $('input').value='';
-   render();
- });
- $('clear').addEventListener('click',()=>{
-   values=[];
-   render();
- });
- render();
-})();
+<div class="header">
+<h2>WG8 LIVE ANALYZER</h2>
+<div class="small">Automatic Game Analysis System</div>
+</div>
+
+<div class="card">
+<div class="label">GAME STATUS</div>
+<div class="value" id="status">Waiting for screen data...</div>
+</div>
+
+<div class="card">
+<div class="label">DETECTED GAME</div>
+<div class="value" id="game">Not detected</div>
+</div>
+
+<div class="card">
+<div class="label">LATEST DETECTED RESULT</div>
+<div class="value" id="latest">No result</div>
+</div>
+
+<div class="card">
+<div class="label">TOTAL RESULTS</div>
+<div class="value" id="total">0</div>
+
+<div class="label">AVERAGE</div>
+<div class="value" id="average">0</div>
+
+<div class="label">HIGHEST RESULT</div>
+<div class="value" id="highest">0</div>
+</div>
+
+<div class="card">
+<h3>LIVE ANALYSIS</h3>
+<div class="result" id="analysis">
+Waiting for detected game results...
+</div>
+</div>
+
+<div class="card">
+<h3>RESULT HISTORY</h3>
+<div id="history">No data available</div>
+</div>
+
+<div class="card">
+<div class="small">
+এই সিস্টেম দৃশ্যমান ফলাফলের পরিসংখ্যান বিশ্লেষণ করবে।
+Random গেমের পরবর্তী ফলাফল নিশ্চিতভাবে অনুমান করা সম্ভব নয়।
+</div>
+</div>
+
+<script>
+
+let results = [];
+
+function receiveGameText(text){
+
+ document.getElementById("status").innerText =
+ "Screen data received";
+
+ let gameName = "Unknown game";
+
+ if(/aviator/i.test(text)) gameName="Aviator";
+ else if(/mines/i.test(text)) gameName="Mines";
+ else if(/crash/i.test(text)) gameName="Crash";
+ else if(/roulette/i.test(text)) gameName="Roulette";
+
+ document.getElementById("game").innerText=gameName;
+
+ // OCR থেকে পাওয়া টেক্সট এখানে প্রদর্শিত হবে
+ document.getElementById("latest").innerText =
+ text.substring(0,100);
+
+ analyze();
+}
+
+function addDetectedNumber(number){
+
+ let n=Number(number);
+
+ if(!Number.isFinite(n)) return;
+
+ results.push(n);
+ analyze();
+}
+
+function analyze(){
+
+ document.getElementById("total").innerText=results.length;
+
+ if(results.length===0)return;
+
+ let sum=results.reduce((a,b)=>a+b,0);
+
+ document.getElementById("average").innerText=
+ (sum/results.length).toFixed(2);
+
+ document.getElementById("highest").innerText=
+ Math.max(...results).toFixed(2);
+
+ document.getElementById("latest").innerText=
+ results[results.length-1];
+
+ document.getElementById("history").innerText=
+ results.slice().reverse().join(" | ");
+
+ document.getElementById("analysis").innerText=
+ "সর্বশেষ "+Math.min(5,results.length)+
+ "টি ফলাফলের গড়: "+
+ (results.slice(-5).reduce((a,b)=>a+b,0)/
+ results.slice(-5).length).toFixed(2)+
+ ". এটি অতীতের তথ্যের বিশ্লেষণ, পরবর্তী ফলাফলের নিশ্চয়তা নয়।";
+}
+
 </script>
+
+</body>
+</html>
